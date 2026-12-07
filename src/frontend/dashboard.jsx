@@ -80,7 +80,8 @@ function App() {
         const opts = r.data.map((s) => ({ label: `${s.name} (${s.key})`, value: s.id }));
         setSpaces(opts);
         if (opts.length) setSpace(opts[0]);
-      }
+        else setError("No Confluence spaces found. Create a space first.");
+      } else setError(r.error);
     });
   }, []);
 
@@ -126,11 +127,11 @@ function App() {
 
   const head = {
     cells: [
-      { key: 'id', content: 'ID', isSortable: true },
-      { key: 'title', content: 'Title', isSortable: true },
-      { key: 'status', content: 'Status' },
-      { key: 'training', content: 'Training', isSortable: true },
-      { key: 'review', content: 'Next review', isSortable: true },
+      { key: 'id', content: 'ID', isSortable: true, width: 9 },
+      { key: 'title', content: 'Title', isSortable: true, width: 33 },
+      { key: 'status', content: 'Status', width: 13 },
+      { key: 'training', content: 'Training', isSortable: true, width: 12 },
+      { key: 'review', content: 'Next review', isSortable: true, width: 12 },
       { key: 'flags', content: 'Attention' },
     ],
   };
@@ -261,6 +262,18 @@ function App() {
                     </Button>
                   </Box>
                   {busy && <Spinner size="small" />}
+                  <Text size="small" color="color.text.subtlest">
+                    Rehearsing a demo? Reset the Lagos BioPharma pages and records in the selected space.
+                  </Text>
+                  <Box>
+                    <Button
+                      appearance="subtle"
+                      isDisabled={busy || !space}
+                      onClick={() => run('seedDemo', { spaceId: space.value }, (d) => setNotice(<SectionMessage appearance="success"><Text>{`Demo reset: ${d.length} SOPs restored.`}</Text></SectionMessage>))}
+                    >
+                      Reset demo company
+                    </Button>
+                  </Box>
                 </Stack>
               </Box>
               <Box xcss={xcss({ minWidth: '320px', maxWidth: '560px' })}>

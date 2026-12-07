@@ -1,4 +1,10 @@
 modules:
+  confluence:pageBanner:
+    - key: sop-guardian-banner
+      resource: banner
+      render: native
+      resolver:
+        function: resolver
   confluence:contentBylineItem:
     - key: sop-guardian-byline
       resource: panel
@@ -109,6 +115,8 @@ modules:
 resources:
   - key: panel
     path: src/frontend/panel.jsx
+  - key: banner
+    path: src/frontend/banner.jsx
   - key: dashboard
     path: src/frontend/dashboard.jsx
   - key: issue

@@ -84,10 +84,10 @@ export async function siteBaseUrl() {
 
 export async function listSpaces() {
   const d = await json(
-    await api.asUser().requestConfluence(route`/wiki/api/v2/spaces?limit=50&type=global&status=current`),
+    await api.asUser().requestConfluence(route`/wiki/api/v2/spaces?limit=100&status=current&sort=name`),
     'List spaces'
   );
-  return (d.results || []).map((s) => ({ id: String(s.id), key: s.key, name: s.name }));
+  return (d.results || []).map((s) => ({ id: String(s.id), key: s.key, name: s.type === 'personal' ? `${s.name} (personal)` : s.name }));
 }
 
 export async function createPage(spaceId, title, storageXhtml, parentId) {
@@ -206,4 +206,22 @@ export async function issueStatuses(keys) {
 export async function currentJiraUser() {
   const u = await json(await api.asUser().requestJira(route`/rest/api/3/myself`), 'Load current user');
   return { accountId: u.accountId, name: u.displayName || 'Unknown user' };
+}
+
+export async function updatePage(pageId, title, storageXhtml, currentVersion, message) {
+  const p = await json(
+    await api.asUser().requestConfluence(route`/wiki/api/v2/pages/${pageId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        id: String(pageId),
+        status: 'current',
+        title,
+        body: { representation: 'storage', value: storageXhtml },
+        version: { number: Number(currentVersion) + 1, message: message || 'Updated by SOP Guardian' },
+      }),
+    }),
+    `Update page "${title}"`
+  );
+  return { id: String(p.id), title: p.title, version: p.version?.number ?? Number(currentVersion) + 1 };
 }
