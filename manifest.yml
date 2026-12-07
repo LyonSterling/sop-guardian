@@ -1,0 +1,136 @@
+modules:
+  confluence:contentBylineItem:
+    - key: sop-guardian-byline
+      resource: panel
+      render: native
+      resolver:
+        function: resolver
+      title: SOP Guardian
+      tooltip: Document control, e-signatures and training for this page
+      dynamicProperties:
+        function: byline-props
+  macro:
+    - key: sop-guardian-panel
+      resource: panel
+      render: native
+      resolver:
+        function: resolver
+      title: SOP Guardian control panel
+      description: Show this SOP's status, approvals, training record and audit trail
+        inside the page.
+  confluence:globalPage:
+    - key: sop-guardian-dashboard
+      resource: dashboard
+      render: native
+      resolver:
+        function: resolver
+      title: SOP Guardian
+      route: sop-guardian
+  jira:issuePanel:
+    - key: sop-guardian-issue-panel
+      resource: issue
+      render: native
+      resolver:
+        function: resolver
+      title: Controlled document (SOP Guardian)
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: sop-audit-assistant
+      name: SOP Audit Assistant
+      description: Answers inspection and audit questions about your SOPs, from live
+        SOP Guardian records.
+      prompt: resource:agent-prompts;sop-audit-assistant.txt
+      conversationStarters:
+        - Are we ready for an inspection? Give me the top findings.
+        - Which SOPs are overdue for review?
+        - Who has not been trained on SOP-001?
+        - Show me the approval signatures for SOP-003.
+      actions:
+        - list-sops
+        - get-sop-details
+        - audit-readiness
+  action:
+    - key: list-sops
+      name: List SOPs
+      function: list-sops-fn
+      actionVerb: GET
+      description: >
+        Lists controlled SOP documents with status, versions, next review date,
+        training compliance, people not trained, pending approvers, linked CAPAs
+        and whether the page was edited after approval. Use a filter to narrow
+        the list.
+      inputs:
+        filter:
+          title: Filter
+          type: string
+          required: false
+          description: "One of: all, overdue, due-soon, in-review, untrained,
+            uncontrolled, draft, effective. Defaults to all."
+    - key: get-sop-details
+      name: Get SOP details
+      function: sop-details-fn
+      actionVerb: GET
+      description: >
+        Returns the full controlled-document record for one SOP: electronic
+        signatures, the training record per person, linked CAPAs, and the most
+        recent audit trail entries with integrity verification.
+      inputs:
+        sop:
+          title: SOP
+          type: string
+          required: true
+          description: The SOP document id (for example SOP-001) or words from its title.
+    - key: audit-readiness
+      name: Audit readiness summary
+      function: audit-readiness-fn
+      actionVerb: GET
+      description: >
+        Calculates the inspection readiness score across all SOPs and lists
+        findings an inspector would raise (uncontrolled changes, overdue
+        reviews, untrained staff, pending signatures), plus audit trail
+        integrity.
+      inputs:
+        focus:
+          title: Focus
+          type: string
+          required: false
+          description: Optional area to focus on, such as training or reviews.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: byline-props
+      handler: index.bylineProps
+    - key: list-sops-fn
+      handler: index.listSopsAction
+    - key: sop-details-fn
+      handler: index.sopDetailsAction
+    - key: audit-readiness-fn
+      handler: index.auditReadinessAction
+resources:
+  - key: panel
+    path: src/frontend/panel.jsx
+  - key: dashboard
+    path: src/frontend/dashboard.jsx
+  - key: issue
+    path: src/frontend/issue.jsx
+  - key: agent-prompts
+    path: prompts
+permissions:
+  scopes:
+    - storage:app
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - read:confluence-user
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+app:
+  runtime:
+    name: nodejs24.x
+  compatibility:
+    confluence:
+      required: true
+    jira:
+      required: false
+  id: ari:cloud:ecosystem::app/3466e047-4393-4d76-b2ae-5fe00846bea2

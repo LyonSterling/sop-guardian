@@ -1,0 +1,20 @@
+{
+  "name": "sop-guardian",
+  "version": "1.0.0",
+  "description": "SOP Guardian: inspection-ready SOP change control, training proof and CAPA linking for Confluence + Jira, with a Rovo audit agent.",
+  "main": "index.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "lint": "forge lint"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/kvs": "^2.1.4",
+    "@forge/react": "^12.6.1",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  }
+}
