@@ -162,19 +162,18 @@ transition('raiseCapa', async ({ sop, user, now, p, req }) => {
   if (!p.projectKey) throw new L.RuleError('Choose a Jira project.');
   const base = await baseUrl(req);
   const url = pageUrl(base, sop.pageId);
+  const docName = sop.title.startsWith(sop.sopId) ? sop.title : `${sop.sopId} ${sop.title}`;
   const issue = await A.createJiraIssue({
     projectKey: p.projectKey,
     summary: `[CAPA][${sop.sopId}] ${summary}`,
     descriptionLines: [
-      `Corrective / preventive action raised from ${sop.sopId} "${sop.title}" by ${user.name} via SOP Guardian.`,
-      '',
-      (p.description || '').trim(),
-      '',
+      `Corrective / preventive action raised from "${docName}" (effective v${sop.effectiveVersion ?? '-'}) by ${user.name} via SOP Guardian.`,
+      ...((p.description || '').trim() ? [(p.description || '').trim()] : []),
       url ? `Controlled document: ${url}` : '',
     ],
     labels: ['capa', 'sop-guardian', sop.sopId.toLowerCase()],
   });
-  if (url) await A.addRemoteLink(issue.key, url, `${sop.sopId} ${sop.title}`).catch((e) => console.warn('remote link', e.message));
+  if (url) await A.addRemoteLink(issue.key, url, docName).catch((e) => console.warn('remote link', e.message));
   await store.linkIssue(issue.key, sop.pageId);
   return L.linkCapa(sop, user, { key: issue.key, summary, url: base ? `${base}/browse/${issue.key}` : null }, now);
 });
@@ -227,8 +226,17 @@ define('evidencePack', async (req) => {
   if (!data.items.length) throw new L.RuleError('No SOPs registered yet.');
   const now = nowIso();
   const html = buildEvidencePack({ items: data.items, metrics: data.metrics, generatedBy: user.name, now, baseUrl: data.base });
-  const title = `Inspection Evidence Pack ${now.slice(0, 16).replace('T', ' ')} UTC`;
-  const page = await A.createPage(String(spaceId), title, html);
+  const base = `Inspection Evidence Pack ${now.slice(0, 19).replace('T', ' ')} UTC`;
+  let title = base;
+  let page = null;
+  for (let n = 2; !page; n++) {
+    try {
+      page = await A.createPage(String(spaceId), title, html);
+    } catch (e) {
+      if (e.status !== 400 || !/already exists/i.test(e.message) || n > 6) throw e;
+      title = `${base} (${n})`; // a pack with this title exists: add a suffix
+    }
+  }
   return { title, url: pageUrl(data.base, page.id) };
 });
 
