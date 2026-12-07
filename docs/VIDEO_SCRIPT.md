@@ -2,6 +2,7 @@
 
 **Target length:** 2:50–3:00. **Tool:** free screen recorder (OBS Studio, or Windows `Win + Alt + R` / Clipchamp, both free).
 **Setup before recording:**
+- Record on the **demo site with Rovo**: https://one-atlas-tycb.atlassian.net (production version, no "Development" labels). Click **Reset demo company** on the dashboard right before recording.
 - Browser at 1920×1080, zoom 110%. Close other tabs and turn off notifications.
 - Demo company loaded (dashboard shows score **83/100**).
 - Have these tabs open in order: (1) Dashboard, (2) SOP-003 page, (3) SOP-001 page, (4) SOP-006 page, (5) Jira project board, (6) Rovo chat.
@@ -18,19 +19,19 @@
 **VO:** "SOP Guardian makes Confluence and Jira inspection-ready. This is Lagos BioPharma. One dashboard shows our inspection readiness score, training compliance, overdue reviews, and every controlled SOP. It all runs on Atlassian: no extra servers, and the data never leaves our site."
 
 ### Scene 3: E-signature approval (0:40–1:05)
-**Shot:** Tab 2, SOP-003 page. Point to the byline "SOP-003 · v1 effective, v2 in review". Click it → panel opens. Show the purple "Your signature is required" box. Click **Review and sign**, keep Approve, type your full name, click **Sign and approve**. Show the green "Signed" and the status change to **Effective v2**; open the **Training** tab showing it reset to 0%.
+**Shot:** Tab 2, SOP-003 page. Point to the purple banner at the top: "SOP Guardian · SOP-003 · Your e-signature is required on v2". Click **Review and sign**, keep Approve, type your full name, click **Sign and approve**. Show the green "Signed" and the status change to **Effective v2**; open the **Training** tab showing it reset to 0%.
 **VO:** "Our cold-chain SOP has a new version waiting for my signature. I type my name to sign. SOP Guardian records the meaning, the time, and the exact page version I approved. All approvals are in, so version 2 becomes effective, and everyone's training resets automatically."
 
 ### Scene 4: Training proof (1:05–1:20)
-**Shot:** Tab 3, SOP-001. Open the panel, show the blue "Training required" box, click **I have read and understood** → **Confirm**. Show the progress bar move from 67% up.
+**Shot:** Tab 3, SOP-001. Show the blue banner "Training required", click **Confirm training** → **Confirm**. Show the progress bar move from 67% up.
 **VO:** "Operators confirm they have read and understood the current version. That's their training record, captured the moment it happens."
 
 ### Scene 5: Uncontrolled change (1:20–1:45)
-**Shot:** Tab 4, SOP-006. Click **Edit**, change one number in step 1 (e.g. "2 working days" to "5 working days"), **Publish**. Open the SOP Guardian panel → red **"Uncontrolled change detected"**. Switch to the dashboard tab and refresh: red **Uncontrolled edit** flag, score drops.
+**Shot:** Tab 4, SOP-006. Click **Edit**, change one number in step 1 (e.g. "2 working days" to "5 working days"), **Publish**. The banner turns red: **"Uncontrolled change"**. Switch to the dashboard tab and refresh: red **Uncontrolled edit** flag, score drops.
 **VO:** "Now someone quietly edits an approved procedure. On paper, nobody would notice until the inspector does. SOP Guardian flags it instantly as an uncontrolled change, and our readiness score drops."
 
 ### Scene 6: CAPA in Jira (1:45–2:05)
-**Shot:** In SOP-006 panel → **CAPA** tab → **Raise CAPA in Jira**. Pick project, summary "Unapproved edit to batch release SOP", click **Create in Jira**. Click the issue key → Jira issue opens; scroll to the **Controlled document (SOP Guardian)** panel.
+**Shot:** In SOP-006 panel → **CAPA** tab → **Raise CAPA in Jira**. Pick project, summary "Unapproved edit to batch release SOP", click **Create in Jira**. Click the issue key → Jira issue opens; click the SOP Guardian icon under the title to show the **Controlled document (SOP Guardian)** panel.
 **VO:** "We raise a corrective action straight into Jira. It's linked both ways, so the issue shows exactly which controlled document it affects."
 
 ### Scene 7: Rovo agent (2:05–2:35)
@@ -68,6 +69,6 @@
 | 8 | **Raise CAPA modal** + **Jira issue panel** | (two images) the modal, and the Jira issue showing "Controlled document (SOP Guardian)" |
 | 9 | **Rovo agent answer** | SOP Audit Assistant answering "Are we ready for an inspection?" |
 | 10 | **Inspection Evidence Pack page** | Summary table and part of the signatures/audit tables |
-| 11 | **Page byline** | "SOP-003 · Effective v2" next to the page title |
+| 11 | **Page banner** | Purple "Your e-signature is required" banner at the top of SOP-003 |
 
 Tip: use `Win + Shift + S` to capture, and save as `01-dashboard.png`, `02-overview.png`, and so on.

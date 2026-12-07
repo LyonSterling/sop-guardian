@@ -74,13 +74,15 @@ Rovo                                          ▲
 
 ## Install (for judges)
 
-**Installation link:** see the Devpost submission. Install into **Confluence first**, then **Jira** on the same site (Jira enables CAPA creation).
+**Installation link:** [Install SOP Guardian](https://developer.atlassian.com/console/install/3466e047-4393-4d76-b2ae-5fe00846bea2?signature=AYABeOOd0GGwiAxbqp%2FbA8AQVVIAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBnTLskDgFv2iW6aAO2uJPdgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDBxGJnAjGL0%2FMq7H6AIBEIA7TirJPlLa%2Fyx6aksmIAs4zUGMjkoV4jphSAats9AKHUZMaOVIT1KLcPqQkADAUGwceRtsjJj6QZAE3FYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEZ3ufgAIyOca4ssCSYVWMJAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUHYYHbUX1TRQ437UAgEQgDtBSUis0Jyf5SF%2Fr%2F94javp8KVY9dXQz%2Be8RRMW0M%2FQ6pfX9iZGEJxxRSN2uGhFcqJadTcuOdafseU4gwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAdxmxLnfOgMUDNQaXXI8w8kAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyMoEl1vGTS6t%2BoFdQCARCAOzPbsIoXT1UypY7F4mj8645d0RVvWcRtAdPAPbaQDhRINXko1cWK4rUy3q8Eh0z3XIdWh7wliKR87p3%2FAgAAAAAMAAAQAAAAAAAAAAAAAAAAAOYD8XOcHvOo1lhyOmel%2F9r%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJEKnBIDm08u8sSjJKeMNwnUubeIaJ7ED7acqnvT1KPfo1Hx9sx73GUKw10jMPPHnMd41caTCSU%2Bwa%2FZshrjOLA4CQ%3D&product=confluence&product=jira)
+
+The link installs into **Confluence** and **Jira** on the same site (Jira enables CAPA creation). The **Rovo agent** requires a site with Rovo enabled (for example a Forge demo site created with `forge site provision`); free developer sites do not include Rovo chat. Everything else works on any Confluence Cloud site.
 
 ### Testing instructions
 
-1. In Confluence, open **Apps → SOP Guardian** (global page). Pick a space and click **Load demo company (6 SOPs)**.
+1. In Confluence, create a space (e.g. "Lagos BioPharma QMS"), then open **Apps → SOP Guardian**. Pick the space and click **Load demo company (6 SOPs)**. If prompted, click **Allow access**.
 2. The dashboard shows the readiness score, the SOP register and recent activity.
-3. Open **SOP-003** and click **SOP Guardian** in the page byline. You are an approver: click **Review and sign** and type your full name. The SOP becomes effective (v2) and training resets.
+3. Open **SOP-003**. The SOP Guardian banner at the top of the page says your e-signature is required: click **Review and sign** and type your full name exactly as shown. The SOP becomes effective (v2) and training resets.
 4. Open **SOP-001** and complete your training with **I have read and understood**.
 5. Open **SOP-006**, edit the page text and publish. Back in SOP Guardian, the page is flagged **Uncontrolled change detected** and the readiness score drops.
 6. On **SOP-002** (review overdue), click **Complete periodic review**.
@@ -89,7 +91,7 @@ Rovo                                          ▲
 9. On the dashboard, click **Generate evidence pack** and open the created page.
 10. In Rovo chat, choose **SOP Audit Assistant** and ask: *"Are we ready for an inspection?"* or *"Who hasn't trained on SOP-001?"*
 
-To register your own page: open any page → **SOP Guardian** byline → **Register SOP**.
+To register your own page: edit any page, type `/SOP Guardian` to insert the **SOP Guardian control panel** macro, publish, then click **Register SOP**. (The SOP Guardian byline item below the title also opens the panel.)
 
 ## Development
 
