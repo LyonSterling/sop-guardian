@@ -237,6 +237,7 @@ define('evidencePack', async (req) => {
       title = `${base} (${n})`; // a pack with this title exists: add a suffix
     }
   }
+  await A.setFullWidth(page.id);
   return { title, url: pageUrl(data.base, page.id) };
 });
 

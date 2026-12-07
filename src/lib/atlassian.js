@@ -225,3 +225,18 @@ export async function updatePage(pageId, title, storageXhtml, currentVersion, me
   );
   return { id: String(p.id), title: p.title, version: p.version?.number ?? Number(currentVersion) + 1 };
 }
+
+/** Shows the page in full-width layout (better for wide evidence tables). Best effort. */
+export async function setFullWidth(pageId) {
+  for (const key of ['content-appearance-published', 'content-appearance-draft']) {
+    try {
+      await api.asUser().requestConfluence(route`/wiki/api/v2/pages/${pageId}/properties`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ key, value: 'full-width' }),
+      });
+    } catch (e) {
+      console.warn('setFullWidth', e.message);
+    }
+  }
+}
