@@ -31,13 +31,18 @@ with an audit trail that cannot be altered. Doing this with paper, Word files an
 | **Lifecycle control** | Draft → In review → Effective → (Revision) → Retired. The previous version stays effective while a revision is drafted. |
 | **Electronic signatures** | Approvers type their full name to sign. Each signature records its meaning (approve or reject), the reason, the time, and the **exact Confluence page version** signed. Signing is blocked if the page changes after submission. |
 | **Training proof** | Assigned staff confirm "I have read and understood vN". A new effective version automatically resets training. |
+| **Redline before signing** | Approvers see a word-level diff of exactly what changed since the approved version. |
+| **One-click restore** | An uncontrolled edit can be reverted to the approved text in one click (or turned into a revision); the rollback is audited. Re-saves with identical wording are verified, not flagged. |
+| **Daily compliance autopilot** | A scheduled trigger creates Jira tasks for SOP owners when a review is overdue or an approved page is edited, once per problem. "Run check now" on the dashboard. |
+| **Action banners** | Each controlled page shows a slim banner with *your* next action (sign, train, review a change) that opens the right dialog; a lifecycle tracker shows the SOP's stage. |
+| **Bulk import** | Registers every "SOP-xxx" page in a space in one step (dashboard → Tools). |
 | **Uncontrolled change detection** | If someone edits an effective SOP page without a revision, SOP Guardian flags it as an uncontrolled change, the finding an inspector would raise first. |
 | **Periodic review** | Each SOP has a review cycle; overdue and due-soon reviews are flagged everywhere. |
 | **CAPA in Jira** | "Raise CAPA" creates a Jira issue linked back to the SOP page (remote link + issue panel). |
 | **Tamper-evident audit trail** | Every event is sealed in a SHA-256 hash chain. Any edit, deletion or reordering is detected and shown. |
 | **Inspection Evidence Pack** | One click generates a Confluence page containing the register, findings, signatures, training matrix and verified audit trail. |
 | **Inspection readiness score** | The dashboard scores readiness 0–100 from overdue reviews, uncontrolled edits, training gaps and drafts. |
-| **SOP Audit Assistant (Rovo agent)** | Answers questions such as "Are we ready for an inspection?", "Who hasn't trained on SOP-001?" or "Show me the signatures for SOP-003", using live data. |
+| **SOP Audit Assistant (agentic Rovo agent)** | Answers "Are we ready for an inspection?", "What changed in SOP-003?", "Quiz me on SOP-001" from live data, and, after you confirm, **raises CAPAs in Jira** and **reminds untrained staff**. |
 
 ## Why Forge
 
@@ -80,16 +85,17 @@ The link installs into **Confluence** and **Jira** on the same site (Jira enable
 
 ### Testing instructions
 
-1. In Confluence, create a space (e.g. "Lagos BioPharma QMS"), then open **Apps → SOP Guardian**. Pick the space and click **Load demo company (6 SOPs)**. If prompted, click **Allow access**.
-2. The dashboard shows the readiness score, the SOP register and recent activity.
-3. Open **SOP-003**. The SOP Guardian banner at the top of the page says your e-signature is required: click **Review and sign** and type your full name exactly as shown. The SOP becomes effective (v2) and training resets.
-4. Open **SOP-001** and complete your training with **I have read and understood**.
-5. Open **SOP-006**, edit the page text and publish. Back in SOP Guardian, the page is flagged **Uncontrolled change detected** and the readiness score drops.
-6. On **SOP-002** (review overdue), click **Complete periodic review**.
-7. On any SOP, open the **CAPA** tab and click **Raise CAPA in Jira**. Open the created issue in Jira to see the *Controlled document* panel.
-8. Open the **Audit trail** tab to see the hash chain verified.
-9. On the dashboard, click **Generate evidence pack** and open the created page.
-10. In Rovo chat, choose **SOP Audit Assistant** and ask: *"Are we ready for an inspection?"* or *"Who hasn't trained on SOP-001?"*
+1. In Confluence, create a space (e.g. "Lagos BioPharma QMS"), then open **Apps → SOP Guardian**. Pick the space and click **Load demo company**. If prompted, click **Allow access**.
+2. **Dashboard:** readiness score, the "Fix first" box and the **Needs attention** tab (ranked to-do list).
+3. **Redlined signature:** open **SOP-003**. The purple banner says your e-signature is required: click **Review and sign**, read the redline (30 → 15 minutes, new SMS-alarm step), type your full name and sign. The SOP becomes effective v2 and training resets.
+4. **Training:** open **SOP-001** and click **Confirm training** in the blue banner.
+5. **Uncontrolled change:** open **SOP-006**, edit step 1 ("2 working days" → "5") and publish. Within seconds the banner turns red; click **Review the change** to see the redline, then **Restore approved version**.
+6. **Autopilot:** dashboard → **Automation** tab → choose a Jira project → **Save** → **Run check now**. A Jira task is created for SOP-002 (review overdue); open it to see the *Controlled document* panel.
+7. **CAPA:** on any SOP, open the **CAPA** tab → **Raise CAPA in Jira**.
+8. **Audit trail:** any SOP → **Audit trail** tab shows the verified hash chain.
+9. **Evidence pack:** dashboard → **Generate evidence pack** → open the created page.
+10. **Rovo** (site with Rovo enabled): choose **SOP Audit Assistant** and ask *"Are we ready for an inspection?"*, *"What changed in SOP-003?"*, *"Quiz me on SOP-001"*, or *"Remind everyone who has not trained on SOP-006"* (confirm when asked).
+11. **Reset:** dashboard → **Tools** → **Reset demo company** restores the starting state.
 
 To register your own page: edit any page, type `/SOP Guardian` to insert the **SOP Guardian control panel** macro, publish, then click **Register SOP**. (The SOP Guardian byline item below the title also opens the panel.)
 

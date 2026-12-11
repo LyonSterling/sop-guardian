@@ -6,7 +6,7 @@
 SOP Guardian
 
 ## Tagline (max ~200 characters)
-Inspection-ready SOP control inside Confluence & Jira: e-signatures, training proof, uncontrolled-change detection, a tamper-evident audit trail, and a Rovo agent that answers auditors in seconds.
+Inspection-ready SOPs inside Confluence & Jira: redlined e-signatures, training proof, uncontrolled-change detection with one-click restore, a daily compliance autopilot and an agentic Rovo assistant.
 
 ## Category
 Apps for Specialized Industries
@@ -25,21 +25,26 @@ Many of these teams already write their procedures in Confluence and track work 
 SOP Guardian turns any Confluence page into a **controlled SOP**:
 
 - **Lifecycle control**: Draft → In review → Effective → Revision → Retired. The old version stays in force while the new one is drafted.
-- **Electronic signatures**: approvers type their full name to sign. Each signature records its meaning, reason, timestamp and the **exact Confluence page version** signed. If the page changes after submission, signing is blocked.
+- **Redlined electronic signatures**: before signing, approvers see a word-level redline of exactly what changed since the approved version. They type their full name to sign; each signature records its meaning, reason, timestamp and the **exact Confluence page version** signed. If the page changes after submission, signing is blocked.
 - **Training proof**: assigned staff click "I have read and understood vN". A new effective version automatically resets everyone's training.
-- **Uncontrolled change detection**: if someone edits an effective SOP without a revision, SOP Guardian flags it immediately. This is the first thing an inspector looks for.
+- **Uncontrolled change detection and one-click restore**: if someone edits an effective SOP without a revision, a red banner appears within seconds showing exactly what was changed (e.g. ~~2~~ → **5** working days). The owner restores the approved text in one click, or turns the edit into a proper revision. Re-saves with identical wording are verified and not flagged.
 - **Periodic review tracking**: overdue and due-soon reviews are flagged on every page and on the dashboard.
 - **CAPA in Jira**: "Raise CAPA" creates a linked Jira issue; the issue shows a *Controlled document* panel pointing back to the SOP.
 - **Tamper-evident audit trail**: every event is sealed with a SHA-256 hash chain, and any edit, deletion or reordering is detected.
 - **Inspection readiness score and dashboard**: one view of every SOP, training compliance, overdue reviews and risks.
 - **One-click Inspection Evidence Pack**: generates a Confluence page with the register, findings, every e-signature, the training matrix and the verified audit trail, ready to hand to an inspector.
-- **SOP Audit Assistant (Rovo agent)**: ask *"Are we ready for an inspection?"*, *"Who hasn't trained on SOP-001?"* or *"Show me the signatures for SOP-003"* and get an answer from live records in seconds.
+- **Daily compliance autopilot**: a scheduled job checks every SOP each day and creates a Jira task, assigned to the SOP owner, for each overdue review or uncontrolled change, exactly once per problem, recorded in the audit trail.
+- **Action banners**: every controlled page carries a slim banner that tells *you* what to do (sign, confirm training, review a change) and opens the right dialog. A lifecycle tracker shows where each SOP is.
+- **Bulk import**: register every "SOP-xxx" page in a space in one step.
+- **SOP Audit Assistant (agentic Rovo agent)**: ask *"Are we ready for an inspection?"*, *"What changed in SOP-003?"* or *"Quiz me on SOP-001"*. With your confirmation it also **raises CAPAs in Jira** and **reminds untrained staff** (an @mention comment, so Confluence notifies them).
 
 ## How we built it
 - **Atlassian Forge**, entirely *Runs on Atlassian*: no external servers, and all data stays in Forge storage on the customer's own site.
-- **Confluence modules**: a content byline item (status shown on every page, opening the control panel), a macro, and a global page dashboard, all in **UI Kit**.
+- **Confluence modules**: a page banner (the personal action centre), an embedded macro (the full record), a content byline item and a global-page dashboard, all in **UI Kit**, kept in sync with Forge bridge events and page-version polling.
+- **Redline engine**: SOP Guardian reads Confluence page history (storage format), extracts the procedure text and computes a block- and word-level diff (LCS), used for signing, uncontrolled-change alerts, the agent and the autopilot.
+- **Scheduled trigger**: the daily autopilot runs as the app (no user present), deduplicates by tracking which risks already have tasks, and writes to Jira across products.
 - **Jira module**: an issue panel showing the SOP behind each CAPA. The same app is installed across Confluence and Jira.
-- **Rovo**: a `rovo:agent` with three read-only `action` modules (list SOPs, SOP details, audit readiness) and a domain-expert prompt.
+- **Rovo**: a `rovo:agent` with six `action` modules: four GET (list SOPs, SOP details, audit readiness, content + redline) and two CREATE (raise CAPA, nudge training) that act only after the user confirms. The prompt makes the agent rank risks like an inspector and quiz staff only from the approved text.
 - **Forge KVS** stores the records; each SOP record and its audit entry are written in a single transaction.
 - **Business rules** live in a pure JavaScript module (state machine, signature validation, training resets, review scheduling, readiness scoring, hash chain) covered by unit tests.
 - **Demo company**: *Lagos BioPharma Ltd*, six realistic SOPs whose year-long histories are generated by running the real business rules with back-dated timestamps, so every signature and hash in the demo is genuine.
@@ -48,6 +53,8 @@ SOP Guardian turns any Confluence page into a **controlled SOP**:
 - **Making signatures meaningful.** A signature must bind to the exact content approved, so we record the Confluence page version at signing and block signatures if the page changed after submission.
 - **Revisions without gaps.** The previous version must stay effective, and training must keep counting against it, until the new version is fully approved. We modelled `version` and `effectiveVersion` separately.
 - **Proving integrity.** We wanted a guarantee, not just a log, so we built the audit trail as a hash chain and verify it on every view, in the evidence pack, and in the Rovo agent's answers.
+- **Telling real changes from noise.** Confluence creates a new page version on every save. We compare the actual procedure text, so a re-save is verified and logged instead of raising a false alarm.
+- **Concurrent saves.** Confluence can reject a save made moments after another (409 conflict); page updates re-read the live version and retry.
 - **Working across products.** One Forge app serves Confluence pages, a Confluence dashboard, a Jira issue panel and a Rovo agent from the same data.
 
 ## Accomplishments that we're proud of
