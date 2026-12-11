@@ -157,7 +157,7 @@ To open the SOP pages: in Tab 1, right-click each title in the SOP register → 
 
 **DO:**
 1. Click **Run check now**. The message says it created a Jira task for **SOP-002** (review overdue).
-2. Click the task key (e.g. **ITOPS-1**) under **Last run** to show the Jira task assigned to the owner.
+2. Click the task key (it starts with **ITO-**) under **Last run** to show the Jira task assigned to the owner.
 
 **SAY:**
 > "Every day, an autopilot checks every SOP and turns overdue reviews and unauthorised edits into Jira tasks for the right owner, so nothing slips."
