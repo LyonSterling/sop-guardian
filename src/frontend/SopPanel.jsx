@@ -269,6 +269,24 @@ export default function SopPanel({ variant = "panel" }) {
     };
   }, []);
 
+  // Confluence publishes edits without reloading the page: watch the page version and refresh when it changes.
+  const knownVersion = data?.page?.version;
+  useEffect(() => {
+    if (!knownVersion) return undefined;
+    const timer = setInterval(async () => {
+      try {
+        const r = await invoke('pageVersion');
+        if (r.ok && r.data && r.data !== knownVersion) {
+          const fresh = await invoke('getPanel');
+          if (fresh.ok) setData(fresh.data);
+        }
+      } catch (e) {
+        /* offline: try again next tick */
+      }
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [knownVersion]);
+
   const open = (name, initial = {}) => {
     setForm(initial);
     setError(null);

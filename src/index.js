@@ -125,6 +125,9 @@ async function panelView(req, pageId, user) {
 
 // ---------- page panel (byline + macro) ----------
 
+/** Cheap check used by the page views to notice edits published without a full page reload. */
+define('pageVersion', async (req) => (await A.getPage(contentId(req))).version);
+
 define('getPanel', async (req) => {
   const pageId = contentId(req);
   return panelView(req, pageId, await me(req));
