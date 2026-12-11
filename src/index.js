@@ -5,7 +5,7 @@ import * as A from './lib/atlassian.js';
 import { seedDemo } from './lib/seed.js';
 import { buildEvidencePack } from './lib/evidence.js';
 import { diffPages } from './lib/diff.js';
-import { raiseCapa, nudgeTraining } from './lib/actions.js';
+import { raiseCapa, nudgeTraining, verifyUncontrolled } from './lib/actions.js';
 import { runAutopilot } from './lib/autopilot.js';
 
 export { listSopsAction, sopDetailsAction, auditReadinessAction, sopContentAction, raiseCapaAction, nudgeTrainingAction } from './agent.js';
@@ -90,8 +90,9 @@ async function load(pageId) {
 }
 
 async function panelView(req, pageId, user) {
-  const [page, sop] = await Promise.all([A.getPage(pageId), store.getSop(pageId)]);
-  if (!sop) return { page, me: user, sop: null };
+  const [page, stored] = await Promise.all([A.getPage(pageId), store.getSop(pageId)]);
+  if (!stored) return { page, me: user, sop: null };
+  const sop = await verifyUncontrolled(stored, page.version);
   const audit = await store.getAudit(pageId);
   const now = nowIso();
   const training = L.trainingStatus(sop);
@@ -134,8 +135,8 @@ function transition(name, apply) {
   define(name, async (req) => {
     const pageId = contentId(req);
     const user = await me(req);
-    const sop = await load(pageId);
     const page = await A.getPage(pageId);
+    const sop = await verifyUncontrolled(await load(pageId), page.version);
     const now = nowIso();
     const { sop: next, event } = await apply({ sop: { ...sop, title: page.title }, user, page, now, p: req.payload || {}, req });
     await store.commit(next, event, user, now);
@@ -232,8 +233,9 @@ async function dashboardData(req) {
   for (const sop of sops) {
     const v = versions[sop.pageId];
     if (!v) continue; // page deleted or not visible to this user
+    const checked = await verifyUncontrolled(sop, v.version);
     const audit = await store.getAudit(sop.pageId);
-    const s = { ...sop, title: v.title || sop.title };
+    const s = { ...checked, title: v.title || sop.title };
     items.push({ sop: s, audit, summary: L.summarize(s, now, v.version), pageUrl: pageUrl(base, sop.pageId) });
     for (const e of audit.slice(-5)) activity.push({ ...e, sopId: sop.sopId, pageId: sop.pageId });
   }

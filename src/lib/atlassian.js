@@ -211,9 +211,17 @@ export async function currentJiraUser() {
   return { accountId: u.accountId, name: u.displayName || 'Unknown user' };
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Publishes new page content. Confluence can answer 409 when a page was saved moments ago
+ * (the previous save is still committing) or someone else saved in between: we re-read the
+ * live version number and retry.
+ */
 export async function updatePage(pageId, title, storageXhtml, currentVersion, message) {
-  const p = await json(
-    await api.asUser().requestConfluence(route`/wiki/api/v2/pages/${pageId}`, {
+  let version = Number(currentVersion);
+  for (let attempt = 1; ; attempt++) {
+    const res = await api.asUser().requestConfluence(route`/wiki/api/v2/pages/${pageId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
@@ -221,12 +229,18 @@ export async function updatePage(pageId, title, storageXhtml, currentVersion, me
         status: 'current',
         title,
         body: { representation: 'storage', value: storageXhtml },
-        version: { number: Number(currentVersion) + 1, message: message || 'Updated by SOP Guardian' },
+        version: { number: version + 1, message: message || 'Updated by SOP Guardian' },
       }),
-    }),
-    `Update page "${title}"`
-  );
-  return { id: String(p.id), title: p.title, version: p.version?.number ?? Number(currentVersion) + 1 };
+    });
+    if (res.status === 409 && attempt < 4) {
+      await sleep(1200 * attempt);
+      const live = await getPage(pageId).catch(() => null);
+      if (live && live.version) version = Number(live.version);
+      continue;
+    }
+    const p = await json(res, `Update page "${title}"`);
+    return { id: String(p.id), title: p.title, version: p.version?.number ?? version + 1 };
+  }
 }
 
 /** Shows the page in full-width layout (better for wide evidence tables). Best effort. */
@@ -245,11 +259,11 @@ export async function setFullWidth(pageId) {
 }
 
 /** Storage-format body of a page at a given version (or the current version when omitted). */
-export async function getPageBody(pageId, version) {
+export async function getPageBody(pageId, version, asApp = false) {
   const v2 = version
     ? route`/wiki/api/v2/pages/${pageId}?body-format=storage&version=${version}`
     : route`/wiki/api/v2/pages/${pageId}?body-format=storage`;
-  const res = await api.asUser().requestConfluence(v2);
+  const res = await client(asApp).requestConfluence(v2);
   if (res.ok) {
     const p = await res.json();
     if (p.body?.storage?.value != null) return { title: p.title, version: p.version?.number ?? version, storage: p.body.storage.value };
@@ -258,7 +272,7 @@ export async function getPageBody(pageId, version) {
   const v1 = version
     ? route`/wiki/rest/api/content/${pageId}?status=historical&version=${version}&expand=body.storage,version`
     : route`/wiki/rest/api/content/${pageId}?expand=body.storage,version`;
-  const p = await json(await api.asUser().requestConfluence(v1), `Load page version ${version ?? 'current'}`);
+  const p = await json(await client(asApp).requestConfluence(v1), `Load page version ${version ?? 'current'}`);
   return { title: p.title, version: p.version?.number ?? version, storage: p.body?.storage?.value || '' };
 }
 

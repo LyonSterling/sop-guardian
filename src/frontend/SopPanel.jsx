@@ -97,28 +97,28 @@ export const firstChange = (diff) => {
   return `Changed: "${del || "…"}" → "${add || "…"}"`;
 };
 
+const changeRow = xcss({ paddingBlock: "space.050" });
+
+/** One redline entry: a small label above the text, so nothing is squeezed or cut off. */
 function Change({ c }) {
-  if (c.kind === "added") {
-    return (
-      <Inline space="space.100" alignBlock="start">
-        <Lozenge appearance="success">Added</Lozenge>
-        <Text color="color.text.success">{c.after}</Text>
-      </Inline>
-    );
-  }
-  if (c.kind === "removed") {
-    return (
-      <Inline space="space.100" alignBlock="start">
-        <Lozenge appearance="removed">Removed</Lozenge>
-        <Text as="strike" color="color.text.danger">
-          {c.before}
-        </Text>
-      </Inline>
-    );
-  }
-  return (
-    <Inline space="space.100" alignBlock="start">
+  const label =
+    c.kind === "added" ? (
+      <Lozenge appearance="success">Added</Lozenge>
+    ) : c.kind === "removed" ? (
+      <Lozenge appearance="removed">Removed</Lozenge>
+    ) : (
       <Lozenge appearance="moved">Changed</Lozenge>
+    );
+  let body;
+  if (c.kind === "added") body = <Text color="color.text.success">{c.after}</Text>;
+  else if (c.kind === "removed")
+    body = (
+      <Text as="strike" color="color.text.danger">
+        {c.before}
+      </Text>
+    );
+  else
+    body = (
       <Inline space="space.050" shouldWrap>
         {c.words.map((w, i) =>
           w.op === "same" ? (
@@ -134,7 +134,14 @@ function Change({ c }) {
           )
         )}
       </Inline>
-    </Inline>
+    );
+  return (
+    <Box xcss={changeRow}>
+      <Stack space="space.050">
+        <Box>{label}</Box>
+        {body}
+      </Stack>
+    </Box>
   );
 }
 

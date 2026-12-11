@@ -5,7 +5,7 @@
 import * as L from './logic.js';
 import * as store from './store.js';
 import * as A from './atlassian.js';
-import { pageUrl } from './actions.js';
+import { pageUrl, verifyUncontrolled } from './actions.js';
 
 export const AUTOPILOT = { accountId: null, name: 'SOP Guardian autopilot' };
 
@@ -52,6 +52,7 @@ export async function runAutopilot({ asApp = true, trigger = 'schedule' } = {}) 
   for (const sop of sops) {
     const v = versions[sop.pageId];
     if (!v) continue;
+    Object.assign(sop, await verifyUncontrolled(sop, v.version, { asApp })); // keep later saves in sync
     const tasks = plan(sop, v.version, now);
     for (const t of tasks) {
       flagged.push(`${sop.sopId}: ${t.type === 'review' ? 'review overdue' : 'uncontrolled change'}`);

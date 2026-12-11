@@ -2,6 +2,7 @@
 import * as L from './logic.js';
 import * as store from './store.js';
 import * as A from './atlassian.js';
+import { diffPages } from './diff.js';
 
 export const pageUrl = (base, pageId) => (base ? `${base}/wiki/pages/viewpage.action?pageId=${pageId}` : null);
 const docName = (sop) => (sop.title.startsWith(sop.sopId) ? sop.title : `${sop.sopId} ${sop.title}`);
@@ -61,4 +62,37 @@ export async function nudgeTraining({ sop, user, now }) {
       },
     },
   };
+}
+
+export const SYSTEM = { accountId: null, name: 'SOP Guardian' };
+
+/**
+ * A new page version is only an uncontrolled change if the words changed. If someone merely re-saved
+ * the page (or only formatting changed), confirm the approved content is intact, record that in the
+ * audit trail, and move the approved pointer forward. Returns the (possibly updated) SOP.
+ */
+export async function verifyUncontrolled(sop, currentPageVersion, { asApp = false } = {}) {
+  if (!L.uncontrolledEdit(sop, currentPageVersion)) return sop;
+  try {
+    const [a, b] = await Promise.all([
+      A.getPageBody(sop.pageId, sop.approvedPageVersion, asApp),
+      A.getPageBody(sop.pageId, currentPageVersion, asApp),
+    ]);
+    if (diffPages(a.storage, b.storage).changes.length) return sop; // real text change: keep the alarm
+    const now = new Date().toISOString();
+    const next = { ...sop, approvedPageVersion: Number(currentPageVersion), updatedAt: now };
+    await store.commit(
+      next,
+      {
+        action: 'VERIFIED_UNCHANGED',
+        details: `Page saved as version ${currentPageVersion} with no text changes: approved v${sop.effectiveVersion} wording confirmed intact`,
+      },
+      SYSTEM,
+      now
+    );
+    return next;
+  } catch (e) {
+    console.warn('verifyUncontrolled', e.message);
+    return sop;
+  }
 }
