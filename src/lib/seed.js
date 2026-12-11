@@ -108,6 +108,15 @@ const SOPS = [
       'Notify QA immediately; QA assesses stability data before release or rejection.',
       'Download logger data weekly and archive for 5 years.',
     ],
+    // v2 draft (in review): the approver sees these exact changes as a redline.
+    revisedSteps: [
+      'Read the continuous data logger display at 08:00 and 16:00 and record min/max values.',
+      'If a reading is outside 2-8 °C, move product to the backup cold room within 15 minutes.',
+      'The data logger sends an SMS alarm to the QA on-call phone within 5 minutes of any excursion; QA acknowledges the alarm in the logger portal.',
+      'Quarantine affected stock with a red "HOLD" label.',
+      'Notify QA immediately; QA assesses stability data before release or rejection.',
+      'Download logger data weekly and archive for 5 years.',
+    ],
     references: ['WHO TRS 961 Annex 9: Model guidance for storage and transport of time- and temperature-sensitive products', 'SOP-004 Deviation Management and CAPA'],
   },
   {
@@ -268,6 +277,12 @@ export async function seedDemo(spaceId, me) {
     sop.approvedPageVersion = sop.approvedPageVersion != null ? v : null;
     sop.draftPageVersion = v;
     sop.approvals = sop.approvals.map((a) => ({ ...a, pageVersion: v }));
+    if (def.revisedSteps) {
+      // The revision under review is a real page edit, so the redline shows genuine changes.
+      const draft = await updatePage(page.id, def.title, sopBody({ ...def, steps: def.revisedSteps }), v, sop.changeSummary);
+      sop.draftPageVersion = draft.version;
+      sop.approvals = sop.approvals.map((a) => (a.version === sop.version ? { ...a, pageVersion: draft.version } : a));
+    }
     await put(sop, log);
     created.push({ sopId: def.id, pageId: page.id, title: def.title });
   }

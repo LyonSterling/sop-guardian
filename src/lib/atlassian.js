@@ -1,6 +1,9 @@
 // Thin wrappers around Confluence and Jira REST APIs, called as the signed-in user.
 import api, { route } from '@forge/api';
 
+/** Acts as the signed-in user by default, or as the app itself (scheduled jobs have no user). */
+const client = (asApp) => (asApp ? api.asApp() : api.asUser());
+
 async function json(res, what) {
   if (!res.ok) {
     let body = '';
@@ -53,14 +56,12 @@ export async function getPage(pageId) {
 }
 
 /** Current version numbers for many pages in one call (used by the dashboard to detect uncontrolled edits). */
-export async function getPageVersions(pageIds) {
+export async function getPageVersions(pageIds, asApp = false) {
   const versions = {};
   const ids = [...pageIds];
   while (ids.length) {
     const chunk = ids.splice(0, 100);
-    const res = await api
-      .asUser()
-      .requestConfluence(route`/wiki/api/v2/pages?id=${chunk.join(',')}&limit=100`);
+    const res = await client(asApp).requestConfluence(route`/wiki/api/v2/pages?id=${chunk.join(',')}&limit=100`);
     if (!res.ok) continue; // pages the viewer cannot see are simply skipped
     const data = await res.json();
     for (const p of data.results || []) versions[String(p.id)] = { version: p.version?.number ?? null, title: p.title };
@@ -68,10 +69,10 @@ export async function getPageVersions(pageIds) {
   return versions;
 }
 
-export async function siteBaseUrl() {
+export async function siteBaseUrl(asApp = false) {
   try {
     // Every v2 list response carries the site base URL in _links.base (e.g. https://x.atlassian.net/wiki).
-    const res = await api.asUser().requestConfluence(route`/wiki/api/v2/spaces?limit=1`);
+    const res = await client(asApp).requestConfluence(route`/wiki/api/v2/spaces?limit=1`);
     if (res.ok) {
       const d = await res.json();
       if (d._links?.base) return d._links.base.replace(/\/wiki\/?$/, '');
@@ -128,9 +129,9 @@ export async function listJiraProjects() {
   return (d.values || []).map((p) => ({ id: p.id, key: p.key, name: p.name }));
 }
 
-async function pickIssueType(projectKey) {
+async function pickIssueType(projectKey, asApp = false) {
   const d = await json(
-    await api.asUser().requestJira(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes`),
+    await client(asApp).requestJira(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes`),
     'Load issue types'
   );
   const types = (d.issueTypes || d.values || []).filter((t) => !t.subtask);
@@ -149,10 +150,10 @@ const adfParagraphs = (lines) => ({
   content: lines.map((text) => ({ type: 'paragraph', content: text ? [{ type: 'text', text }] : [] })),
 });
 
-export async function createJiraIssue({ projectKey, summary, descriptionLines, labels }) {
-  const issuetypeId = await pickIssueType(projectKey);
-  const created = await json(
-    await api.asUser().requestJira(route`/rest/api/3/issue`, {
+export async function createJiraIssue({ projectKey, summary, descriptionLines, labels, assigneeId, asApp = false }) {
+  const issuetypeId = await pickIssueType(projectKey, asApp);
+  const post = (withAssignee) =>
+    client(asApp).requestJira(route`/rest/api/3/issue`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
@@ -160,19 +161,21 @@ export async function createJiraIssue({ projectKey, summary, descriptionLines, l
           project: { key: projectKey },
           issuetype: { id: issuetypeId },
           summary,
-          description: adfParagraphs(descriptionLines),
+          description: adfParagraphs(descriptionLines.filter((l) => l !== null)),
           labels: labels || [],
+          ...(withAssignee && assigneeId ? { assignee: { accountId: assigneeId } } : {}),
         },
       }),
-    }),
-    'Create Jira issue'
-  );
+    });
+  let res = await post(true);
+  if (!res.ok && assigneeId) res = await post(false); // assignee not assignable in this project: create unassigned
+  const created = await json(res, 'Create Jira issue');
   return { key: created.key, id: created.id };
 }
 
-export async function addRemoteLink(issueKey, url, title) {
+export async function addRemoteLink(issueKey, url, title, asApp = false) {
   await json(
-    await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}/remotelink`, {
+    await client(asApp).requestJira(route`/rest/api/3/issue/${issueKey}/remotelink`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ object: { url, title, icon: { title: 'SOP Guardian' } } }),
@@ -239,4 +242,52 @@ export async function setFullWidth(pageId) {
       console.warn('setFullWidth', e.message);
     }
   }
+}
+
+/** Storage-format body of a page at a given version (or the current version when omitted). */
+export async function getPageBody(pageId, version) {
+  const v2 = version
+    ? route`/wiki/api/v2/pages/${pageId}?body-format=storage&version=${version}`
+    : route`/wiki/api/v2/pages/${pageId}?body-format=storage`;
+  const res = await api.asUser().requestConfluence(v2);
+  if (res.ok) {
+    const p = await res.json();
+    if (p.body?.storage?.value != null) return { title: p.title, version: p.version?.number ?? version, storage: p.body.storage.value };
+  }
+  // Fallback: v1 API serves historical versions too.
+  const v1 = version
+    ? route`/wiki/rest/api/content/${pageId}?status=historical&version=${version}&expand=body.storage,version`
+    : route`/wiki/rest/api/content/${pageId}?expand=body.storage,version`;
+  const p = await json(await api.asUser().requestConfluence(v1), `Load page version ${version ?? 'current'}`);
+  return { title: p.title, version: p.version?.number ?? version, storage: p.body?.storage?.value || '' };
+}
+
+export async function addFooterComment(pageId, storageXhtml) {
+  return json(
+    await api.asUser().requestConfluence(route`/wiki/api/v2/footer-comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ pageId: String(pageId), body: { representation: 'storage', value: storageXhtml } }),
+    }),
+    'Post page comment'
+  );
+}
+
+/** All current pages in a space (titles only), for bulk import. */
+export async function listSpacePages(spaceId) {
+  const out = [];
+  let cursor = null;
+  for (let i = 0; i < 10; i++) {
+    const r = cursor
+      ? route`/wiki/api/v2/spaces/${spaceId}/pages?limit=250&status=current&cursor=${cursor}`
+      : route`/wiki/api/v2/spaces/${spaceId}/pages?limit=250&status=current`;
+    const d = await json(await api.asUser().requestConfluence(r), 'List space pages');
+    for (const pg of d.results || []) out.push({ id: String(pg.id), title: pg.title, version: pg.version?.number ?? 1 });
+    const next = d._links?.next;
+    if (!next) break;
+    const m = /cursor=([^&]+)/.exec(next);
+    if (!m) break;
+    cursor = decodeURIComponent(m[1]);
+  }
+  return out;
 }

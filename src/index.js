@@ -4,8 +4,11 @@ import * as store from './lib/store.js';
 import * as A from './lib/atlassian.js';
 import { seedDemo } from './lib/seed.js';
 import { buildEvidencePack } from './lib/evidence.js';
+import { diffPages } from './lib/diff.js';
+import { raiseCapa, nudgeTraining } from './lib/actions.js';
+import { runAutopilot } from './lib/autopilot.js';
 
-export { listSopsAction, sopDetailsAction, auditReadinessAction } from './agent.js';
+export { listSopsAction, sopDetailsAction, auditReadinessAction, sopContentAction, raiseCapaAction, nudgeTrainingAction } from './agent.js';
 
 const resolver = new Resolver();
 const nowIso = () => new Date().toISOString();
@@ -42,6 +45,43 @@ async function baseUrl(req) {
   return cachedBase;
 }
 const pageUrl = (base, pageId) => (base ? `${base}/wiki/pages/viewpage.action?pageId=${pageId}` : null);
+const versionUrl = (base, pageId, v) => (base && v ? `${base}/wiki/pages/viewpage.action?pageId=${pageId}&pageVersion=${v}` : null);
+
+/**
+ * Redline for the situation that matters right now:
+ *  - uncontrolled edit: approved content vs. current page
+ *  - in review: approved (effective) content vs. the exact version submitted for signature
+ *  - revision draft: approved content vs. the work in progress
+ */
+async function redline(sop, page, base) {
+  let kind = null;
+  let from = sop.approvedPageVersion;
+  let to = page.version;
+  if (L.uncontrolledEdit(sop, page.version)) kind = 'uncontrolled';
+  else if (sop.status === L.STATUS.IN_REVIEW) {
+    kind = 'review';
+    to = sop.draftPageVersion ?? page.version;
+  } else if (sop.status === L.STATUS.DRAFT && sop.effectiveVersion && from != null && page.version > from) kind = 'draft';
+  if (!kind) return null;
+  if (from == null) return { kind, isNew: true, toVersion: to };
+  if (Number(from) === Number(to)) return { kind, fromVersion: from, toVersion: to, summary: 'No text changes', changes: [] };
+  try {
+    const [a, b] = await Promise.all([A.getPageBody(sop.pageId, from), A.getPageBody(sop.pageId, to)]);
+    const d = diffPages(a.storage, b.storage);
+    return {
+      kind,
+      fromVersion: from,
+      toVersion: to,
+      summary: d.summary,
+      changes: d.changes.slice(0, 30),
+      truncated: d.changes.length > 30,
+      approvedUrl: versionUrl(base, sop.pageId, from),
+    };
+  } catch (e) {
+    console.warn('redline', e.message);
+    return { kind, fromVersion: from, toVersion: to, error: 'Could not load page history.' };
+  }
+}
 
 async function load(pageId) {
   const sop = await store.getSop(pageId);
@@ -58,10 +98,13 @@ async function panelView(req, pageId, user) {
   const k = L.personKey(user);
   const capaStatus = await A.issueStatuses(sop.capas.map((c) => c.key)).catch(() => ({}));
   const base = await baseUrl(req);
+  const diff = await redline(sop, page, base);
   return {
     page,
     me: user,
     sop,
+    diff,
+    approvedUrl: versionUrl(base, pageId, sop.approvedPageVersion),
     summary: L.summarize(sop, now, page.version),
     training,
     pending: L.pendingApprovers(sop),
@@ -144,39 +187,38 @@ transition('confirmReview', ({ sop, user, page, now, p }) => {
   }
   return L.confirmPeriodicReview(sop, user, p.notes, now);
 });
+transition('restoreApproved', async ({ sop, user, page, now }) => {
+  if (!L.uncontrolledEdit(sop, page.version)) throw new L.RuleError('There is no uncontrolled change to restore.');
+  if (L.personKey(sop.owner) !== L.personKey(user)) throw new L.RuleError(`Only the document owner (${sop.owner.name}) can restore the approved version.`);
+  const approved = await A.getPageBody(sop.pageId, sop.approvedPageVersion);
+  const restored = await A.updatePage(
+    sop.pageId,
+    page.title,
+    approved.storage,
+    page.version,
+    `Restored approved v${sop.effectiveVersion} content (SOP Guardian)`
+  );
+  return L.restoreApproved(sop, user, { fromPageVersion: page.version, toPageVersion: restored.version }, now);
+});
 transition('retire', ({ sop, user, now, p }) => L.retire(sop, user, p.reason, now));
 
 // ---------- CAPA (Jira) ----------
 
 define('listJiraProjects', async () => {
   try {
-    return await A.listJiraProjects();
+    const [projects, settings] = await Promise.all([A.listJiraProjects(), store.getSettings()]);
+    return projects.map((x) => ({ ...x, isDefault: x.key === settings.defaultProjectKey }));
   } catch (e) {
     throw new L.RuleError('Could not reach Jira. Make sure SOP Guardian is also installed in Jira on this site.');
   }
 });
 
 transition('raiseCapa', async ({ sop, user, now, p, req }) => {
-  const summary = (p.summary || '').trim();
-  if (summary.length < 5) throw new L.RuleError('Describe the CAPA (at least 5 characters).');
-  if (!p.projectKey) throw new L.RuleError('Choose a Jira project.');
-  const base = await baseUrl(req);
-  const url = pageUrl(base, sop.pageId);
-  const docName = sop.title.startsWith(sop.sopId) ? sop.title : `${sop.sopId} ${sop.title}`;
-  const issue = await A.createJiraIssue({
-    projectKey: p.projectKey,
-    summary: `[CAPA][${sop.sopId}] ${summary}`,
-    descriptionLines: [
-      `Corrective / preventive action raised from "${docName}" (effective v${sop.effectiveVersion ?? '-'}) by ${user.name} via SOP Guardian.`,
-      ...((p.description || '').trim() ? [(p.description || '').trim()] : []),
-      url ? `Controlled document: ${url}` : '',
-    ],
-    labels: ['capa', 'sop-guardian', sop.sopId.toLowerCase()],
-  });
-  if (url) await A.addRemoteLink(issue.key, url, docName).catch((e) => console.warn('remote link', e.message));
-  await store.linkIssue(issue.key, sop.pageId);
-  return L.linkCapa(sop, user, { key: issue.key, summary, url: base ? `${base}/browse/${issue.key}` : null }, now);
+  const { result } = await raiseCapa({ sop, user, projectKey: p.projectKey, summary: p.summary, description: p.description, base: await baseUrl(req), now });
+  return result;
 });
+
+transition('nudgeTraining', async ({ sop, user, now }) => (await nudgeTraining({ sop, user, now })).result);
 
 // ---------- dashboard (global page) ----------
 
@@ -202,15 +244,69 @@ async function dashboardData(req) {
 }
 
 define('getDashboard', async (req) => {
-  const { items, metrics, activity } = await dashboardData(req);
+  const [{ items, metrics, activity }, settings] = await Promise.all([dashboardData(req), store.getSettings()]);
   return {
     metrics,
     activity,
+    settings: { defaultProjectKey: settings.defaultProjectKey || null, lastAutopilotRun: settings.lastAutopilotRun || null },
     rows: items.map((i) => ({ ...i.summary, pageUrl: i.pageUrl, chainOk: L.verifyAudit(i.audit).ok })),
   };
 });
 
 define('listSpaces', async () => A.listSpaces());
+
+// ---------- autopilot + settings ----------
+
+define('runAutopilot', async (req) => {
+  await me(req); // only signed-in users can trigger a manual run
+  return runAutopilot({ asApp: true, trigger: 'manual' });
+});
+
+define('setDefaultProject', async (req) => {
+  const key = req.payload?.projectKey;
+  if (!key) throw new L.RuleError('Choose a Jira project.');
+  await store.saveSettings({ defaultProjectKey: key });
+  return { defaultProjectKey: key };
+});
+
+// ---------- bulk import ----------
+
+const SOP_TITLE = /^([A-Z][A-Z0-9]{1,9}-d{1,5})/;
+
+define('importPreview', async (req) => {
+  const { spaceId } = req.payload || {};
+  if (!spaceId) throw new L.RuleError('Choose a space.');
+  const [pages, sops] = await Promise.all([A.listSpacePages(String(spaceId)), store.listSops()]);
+  const known = new Set(sops.map((s) => s.pageId));
+  return pages
+    .filter((pg) => SOP_TITLE.test(pg.title) && !known.has(pg.id))
+    .map((pg) => ({ pageId: pg.id, title: pg.title, sopId: SOP_TITLE.exec(pg.title)[1] }));
+});
+
+define('importSops', async (req) => {
+  const { spaceId, reviewIntervalMonths = 12 } = req.payload || {};
+  if (!spaceId) throw new L.RuleError('Choose a space.');
+  const user = await me(req);
+  const [pages, sops] = await Promise.all([A.listSpacePages(String(spaceId)), store.listSops()]);
+  const known = new Set(sops.map((s) => s.pageId));
+  const usedIds = new Set(sops.map((s) => s.sopId));
+  const imported = [];
+  for (const pg of pages) {
+    const m = SOP_TITLE.exec(pg.title);
+    if (!m || known.has(pg.id) || usedIds.has(m[1])) continue;
+    const now = nowIso();
+    const { sop, event } = L.registerSop(
+      { pageId: pg.id, title: pg.title, pageVersion: pg.version },
+      user,
+      { sopId: m[1], approvers: [], trainees: [], reviewIntervalMonths },
+      now
+    );
+    await store.commit(sop, { ...event, details: `${event.details}. Imported in bulk from the space` }, user, now);
+    usedIds.add(m[1]);
+    imported.push({ sopId: m[1], title: pg.title });
+  }
+  return imported;
+});
 
 define('seedDemo', async (req) => {
   const { spaceId } = req.payload || {};
@@ -256,6 +352,12 @@ define('getIssueSop', async (req) => {
 });
 
 export const handler = resolver.getDefinitions();
+
+/** Forge scheduled trigger: daily compliance autopilot. */
+export async function dailyAutopilot() {
+  const run = await runAutopilot({ asApp: true, trigger: 'schedule' });
+  console.log('autopilot', JSON.stringify({ created: run.created.length, flagged: run.flagged.length }));
+}
 
 // ---------- byline title (dynamic properties) ----------
 

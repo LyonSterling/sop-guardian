@@ -2,6 +2,9 @@
 import api, { route } from '@forge/api';
 import * as L from './lib/logic.js';
 import * as store from './lib/store.js';
+import * as A from './lib/atlassian.js';
+import { extractBlocks, diffPages, diffToText } from './lib/diff.js';
+import { raiseCapa, nudgeTraining } from './lib/actions.js';
 
 async function pageVersions(pageIds) {
   const out = {};
@@ -133,4 +136,91 @@ export async function auditReadinessAction() {
     findings,
     tip: 'Generate a full Inspection Evidence Pack from the SOP Guardian dashboard to hand to the inspector.',
   };
+}
+
+// ---------- content + agentic actions ----------
+
+/** Finds the SOP from the "sop" input, or from the page the user is looking at. */
+async function resolveSop(payload) {
+  const q = (input(payload, 'sop') || '').toLowerCase();
+  const sops = await store.listSops();
+  if (q) {
+    const words = q.split(/\s+/).filter(Boolean);
+    return (
+      sops.find((s) => s.sopId.toLowerCase() === q) ||
+      sops.find((s) => words.every((w) => `${s.sopId} ${s.title}`.toLowerCase().includes(w))) ||
+      sops.find((s) => words.some((w) => w.length > 3 && s.title.toLowerCase().includes(w))) ||
+      null
+    );
+  }
+  const pageId = payload?.context?.confluence?.contentId;
+  return pageId ? sops.find((s) => s.pageId === String(pageId)) || null : null;
+}
+
+const notFound = async () => ({
+  error: 'Which SOP? Give an id such as SOP-001, or open the SOP page and ask again.',
+  available: (await store.listSops()).map((s) => `${s.sopId} ${s.title}`),
+});
+
+export async function sopContentAction(payload) {
+  const sop = await resolveSop(payload);
+  if (!sop) return notFound();
+  const current = await A.getPageBody(sop.pageId);
+  const approvedVersion = sop.approvedPageVersion;
+  const approved = approvedVersion && approvedVersion !== current.version ? await A.getPageBody(sop.pageId, approvedVersion) : current;
+  const out = {
+    id: sop.sopId,
+    title: sop.title,
+    effectiveVersion: sop.effectiveVersion,
+    status: L.STATUS_LABEL[sop.status],
+    approvedText: approvedVersion ? extractBlocks(approved.storage) : null,
+  };
+  const target = sop.status === L.STATUS.IN_REVIEW && sop.draftPageVersion ? await A.getPageBody(sop.pageId, sop.draftPageVersion) : current;
+  if (approvedVersion && target.version !== approvedVersion) {
+    const d = diffPages(approved.storage, target.storage);
+    out.pendingChanges = {
+      kind: L.uncontrolledEdit(sop, current.version) ? 'UNCONTROLLED edit made after approval' : `v${sop.version} ${L.STATUS_LABEL[sop.status].toLowerCase()}`,
+      summary: d.summary,
+      changes: diffToText(d),
+    };
+  } else if (!approvedVersion) {
+    out.draftText = extractBlocks(current.storage);
+  }
+  out.howToUse =
+    'Summarise or explain the procedure from approvedText. For training checks, write short questions answerable only from approvedText and give the answer key separately.';
+  return out;
+}
+
+export async function raiseCapaAction(payload) {
+  const sop = await resolveSop(payload);
+  if (!sop) return notFound();
+  const user = await A.currentConfluenceUser();
+  const now = new Date().toISOString();
+  const base = await A.siteBaseUrl();
+  const { issue, result } = await raiseCapa({
+    sop,
+    user,
+    projectKey: input(payload, 'projectKey'),
+    summary: input(payload, 'summary'),
+    description: input(payload, 'description'),
+    base,
+    now,
+  }).catch((e) => ({ error: e.message }));
+  if (!issue) return { error: (result && result.error) || 'Could not create the CAPA. Raise it from the SOP page once so SOP Guardian learns your Jira project.' };
+  await store.commit(result.sop, result.event, user, now);
+  return { created: issue.key, url: base ? `${base}/browse/${issue.key}` : null, linkedTo: sop.sopId, note: 'Linked both ways and recorded in the SOP audit trail.' };
+}
+
+export async function nudgeTrainingAction(payload) {
+  const sop = await resolveSop(payload);
+  if (!sop) return notFound();
+  const user = await A.currentConfluenceUser();
+  const now = new Date().toISOString();
+  try {
+    const { reminded, result } = await nudgeTraining({ sop, user, now });
+    await store.commit(result.sop, result.event, user, now);
+    return { sop: sop.sopId, version: sop.effectiveVersion, reminded, how: 'Posted a comment on the SOP page @mentioning each person; Confluence notifies them.' };
+  } catch (e) {
+    return { error: e.message };
+  }
 }

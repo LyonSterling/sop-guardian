@@ -47,3 +47,12 @@ export async function linkIssue(issueKey, pageId) {
 export async function getIssueLink(issueKey) {
   return (await kvs.get(capaKey(issueKey))) || null;
 }
+
+export async function getSettings() {
+  return (await kvs.get('settings')) || {};
+}
+
+export async function saveSettings(patch) {
+  const cur = await getSettings();
+  await kvs.set('settings', { ...cur, ...patch });
+}

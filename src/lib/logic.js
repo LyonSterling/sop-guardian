@@ -306,6 +306,20 @@ export function retire(sop, actor, reason, now) {
   };
 }
 
+/** Rolls an uncontrolled edit back to the approved content (the page itself is restored by the caller). */
+export function restoreApproved(sop, actor, { fromPageVersion, toPageVersion }, now) {
+  requireOwner(sop, actor);
+  requireStatus(sop, STATUS.EFFECTIVE);
+  if (!uncontrolledEdit(sop, fromPageVersion)) fail('There is no uncontrolled change to restore.');
+  return {
+    sop: { ...sop, approvedPageVersion: toPageVersion, updatedAt: now },
+    event: {
+      action: 'RESTORED',
+      details: `Uncontrolled change reverted: page restored to the approved v${sop.effectiveVersion} content (page version ${fromPageVersion} -> ${toPageVersion})`,
+    },
+  };
+}
+
 export function linkCapa(sop, actor, { key, summary, url }, now) {
   if (!key) fail('Missing Jira issue key.');
   if (sop.capas.some((c) => c.key === key)) fail(`${key} is already linked.`);

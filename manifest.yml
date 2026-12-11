@@ -43,18 +43,24 @@ modules:
   rovo:agent:
     - key: sop-audit-assistant
       name: SOP Audit Assistant
-      description: Answers inspection and audit questions about your SOPs, from live
-        SOP Guardian records.
+      description: Your inspection co-pilot. Answers audit questions from live SOP
+        Guardian records, explains what changed, quizzes staff on procedures,
+        raises CAPAs in Jira and nudges untrained staff.
       prompt: resource:agent-prompts;sop-audit-assistant.txt
       conversationStarters:
         - Are we ready for an inspection? Give me the top findings.
         - Which SOPs are overdue for review?
         - Who has not been trained on SOP-001?
-        - Show me the approval signatures for SOP-003.
+        - What changed in SOP-003, and why does it matter?
+        - Quiz me with 3 questions on SOP-001.
+        - Remind everyone who has not trained on SOP-006.
       actions:
         - list-sops
         - get-sop-details
         - audit-readiness
+        - get-sop-content
+        - raise-capa
+        - nudge-training
   action:
     - key: list-sops
       name: List SOPs
@@ -101,6 +107,67 @@ modules:
           type: string
           required: false
           description: Optional area to focus on, such as training or reviews.
+    - key: get-sop-content
+      name: Get SOP content and changes
+      function: sop-content-fn
+      actionVerb: GET
+      description: >
+        Returns the approved text of one SOP and any pending changes as a
+        redline. Use it to summarise a procedure, explain what changed, or write
+        training quiz questions with an answer key.
+      inputs:
+        sop:
+          title: SOP
+          type: string
+          required: false
+          description: SOP id (e.g. SOP-001) or words from its title. Leave empty to use the SOP page the user is viewing.
+    - key: raise-capa
+      name: Raise CAPA in Jira
+      function: raise-capa-fn
+      actionVerb: CREATE
+      description: >
+        Creates a corrective and preventive action (CAPA) issue in Jira for one
+        SOP, linked both ways to the controlled document and recorded in its
+        audit trail. Confirm the SOP and the summary with the user first.
+      inputs:
+        sop:
+          title: SOP
+          type: string
+          required: false
+          description: SOP id (e.g. SOP-006). Leave empty to use the SOP page the user is viewing.
+        summary:
+          title: Summary
+          type: string
+          required: true
+          description: Short description of the problem to correct.
+        description:
+          title: Description
+          type: string
+          required: false
+          description: Optional details, root cause or proposed action.
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: Optional Jira project key. Defaults to the project last used for CAPAs.
+    - key: nudge-training
+      name: Remind untrained staff
+      function: nudge-training-fn
+      actionVerb: CREATE
+      description: >
+        Posts a comment on the SOP page that @mentions everyone who has not yet
+        confirmed they read and understood the effective version, so Confluence
+        notifies them. Confirm the SOP with the user first.
+      inputs:
+        sop:
+          title: SOP
+          type: string
+          required: false
+          description: SOP id (e.g. SOP-001). Leave empty to use the SOP page the user is viewing.
+  scheduledTrigger:
+    - key: daily-compliance-autopilot
+      function: autopilot-fn
+      interval: day
   function:
     - key: resolver
       handler: index.handler
@@ -112,6 +179,14 @@ modules:
       handler: index.sopDetailsAction
     - key: audit-readiness-fn
       handler: index.auditReadinessAction
+    - key: sop-content-fn
+      handler: index.sopContentAction
+    - key: raise-capa-fn
+      handler: index.raiseCapaAction
+    - key: nudge-training-fn
+      handler: index.nudgeTrainingAction
+    - key: autopilot-fn
+      handler: index.dailyAutopilot
 resources:
   - key: panel
     path: src/frontend/panel.jsx
@@ -133,6 +208,7 @@ permissions:
     - read:jira-work
     - write:jira-work
     - read:jira-user
+    - write:comment:confluence
 app:
   runtime:
     name: nodejs24.x
