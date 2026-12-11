@@ -211,7 +211,7 @@ Press `Win + Shift + S`, drag a box, then click the notification and **Save**. T
 | 8 | `08-rovo-readiness.png` | Rovo, SOP Audit Assistant | The readiness answer |
 | 9 | `09-rovo-action.png` | Rovo | The reminder or CAPA confirmation |
 | 10 | `10-autopilot.png` | Dashboard, Automation tab | Last run with the Jira task |
-| 11 | `11-jira-panel.png` | Dashboard → **Automation** tab → under **Last run** click the task key (starts with **ITO-**); *or* SOP-006 → panel **CAPA** tab → click the issue key. In Jira, click the **SOP Guardian** icon in the row of small buttons just under the issue title (hover to find "Controlled document (SOP Guardian)"); the panel appears under the description. | Issue title + the "Controlled document (SOP Guardian)" panel with SOP ID, status and page link |
+| 11 | `11-jira-panel.png` | Dashboard → **Automation** tab → under **Last run** click the task key (starts with **ITO-**); *or* SOP-006 → panel **CAPA** tab → click the issue key. In Jira, click the **green shield** icon in the row of small buttons just under the issue title (hover shows "Controlled document (SOP Guardian)"); the panel appears under the description. | Issue title + the "Controlled document (SOP Guardian)" panel with SOP ID, status and page link |
 | 12 | `12-evidence-pack.png` | Generated evidence page | Summary and findings |
 
 ---

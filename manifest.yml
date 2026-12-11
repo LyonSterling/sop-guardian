@@ -39,10 +39,11 @@ modules:
       resolver:
         function: resolver
       title: Controlled document (SOP Guardian)
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: resource:icons;sop-guardian.svg
   rovo:agent:
     - key: sop-audit-assistant
       name: SOP Audit Assistant
+      icon: resource:icons;sop-guardian.svg
       description: Your inspection co-pilot. Answers audit questions from live SOP
         Guardian records, explains what changed, quizzes staff on procedures,
         raises CAPAs in Jira and nudges untrained staff.
@@ -198,6 +199,8 @@ resources:
     path: src/frontend/issue.jsx
   - key: agent-prompts
     path: prompts
+  - key: icons
+    path: static/icons
 permissions:
   scopes:
     - storage:app
