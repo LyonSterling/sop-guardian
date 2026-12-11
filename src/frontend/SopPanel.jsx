@@ -8,6 +8,12 @@ import {
   Inline,
   Label,
   Lozenge,
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalTitle,
+  ModalTransition,
   ProgressBar,
   ProgressTracker,
   RadioGroup,
@@ -44,30 +50,6 @@ const card = xcss({
   borderStyle: 'solid',
   borderColor: 'color.border',
 });
-
-const dialogCard = xcss({
-  padding: "space.200",
-  borderRadius: "border.radius.200",
-  borderWidth: "border.width.outline",
-  borderStyle: "solid",
-  borderColor: "color.border.brand",
-  backgroundColor: "elevation.surface.raised",
-});
-// Inline "dialogs": render in-flow so they work inside the page banner, byline popup and macro alike.
-const ModalTransition = ({ children }) => <>{children}</>;
-const Modal = ({ children }) => (
-  <Box xcss={dialogCard}>
-    <Stack space="space.150">{children}</Stack>
-  </Box>
-);
-const ModalHeader = ({ children }) => <Box>{children}</Box>;
-const ModalTitle = ({ children }) => <Heading size="small">{children}</Heading>;
-const ModalBody = ({ children }) => <Stack space="space.150">{children}</Stack>;
-const ModalFooter = ({ children }) => (
-  <Inline space="space.100" alignInline="end">
-    {children}
-  </Inline>
-);
 
 const INTERVALS = [6, 12, 24, 36].map((m) => ({ label: `Every ${m} months`, value: m }));
 
@@ -299,7 +281,6 @@ export default function SopPanel({ variant = "panel" }) {
   const submitModal = async (name, payload, msg) => {
     if (await call(name, payload, msg)) {
       close();
-      if (variant === 'banner') setExpanded(false);
     }
   };
   const set = (k) => (e) => setForm({ ...form, [k]: e?.target ? e.target.value : e });
@@ -348,45 +329,42 @@ export default function SopPanel({ variant = "panel" }) {
   const effectiveLabel = sop.effectiveVersion ? `v${sop.effectiveVersion} effective` : 'Not yet effective';
   const inRevision = sop.effectiveVersion && sop.status !== 'EFFECTIVE' && sop.status !== 'RETIRED';
 
-  if (variant === 'banner' && !expanded) {
-    // Compact strip: status + the single most urgent thing this person should do.
+  let bannerStrip = null;
+  if (variant === 'banner') {
+    // Slim strip: status + the single most urgent thing this person should do. Buttons open real dialogs.: status + the single most urgent thing this person should do.
     let tone = 'success';
     let headline = `Controlled document · ${STATUS_LABEL[sop.status]} v${sop.status === 'EFFECTIVE' ? sop.effectiveVersion : sop.version}`;
     let detail = `Training ${training.pct}% · Next review ${fmtDate(sop.nextReviewDate)} · Audit trail ${chain.ok ? 'verified' : 'BROKEN'}`;
     let cta = null; // nothing to do: no button, just status
-    let go = () => setExpanded(true);
+    let go = () => {};
     if (summary.uncontrolledEdit) {
       tone = 'error';
       headline = `Uncontrolled change: this page was edited after v${sop.effectiveVersion} was approved`;
       detail = `${firstChange(diff) || 'The text differs from the signed version.'} An inspector would cite this: restore the approved text or start a revision.`;
       cta = 'Review the change';
+      go = () => open('uncontrolled');
     } else if (sop.status === 'IN_REVIEW' && perms.isApprover && !perms.hasApproved) {
       tone = 'discovery';
       headline = `Your e-signature is required on v${sop.version}`;
       detail = `Change: "${sop.changeSummary}"`;
       cta = 'Review and sign';
-      go = () => {
-        setExpanded(true);
-        open('sign', { decision: 'APPROVED' });
-      };
+      go = () => open('sign', { decision: 'APPROVED' });
     } else if (perms.isTrainee && !perms.hasAcked && sop.effectiveVersion && sop.status !== 'RETIRED') {
       tone = 'information';
       headline = `Training required: read v${sop.effectiveVersion} and confirm you understand it`;
       cta = 'Confirm training';
-      go = () => {
-        setExpanded(true);
-        open('ack');
-      };
+      go = () => open('ack');
     } else if (summary.reviewState === 'OVERDUE') {
       tone = 'warning';
       headline = `Periodic review overdue since ${fmtDate(sop.nextReviewDate)}`;
       detail = perms.isOwner ? 'You own this SOP: confirm it is still valid or start a revision.' : `Waiting for the owner (${sop.owner.name}).`;
       cta = perms.isOwner ? 'Review now' : null;
+      go = () => open('overdue');
     } else if (sop.status === 'IN_REVIEW') {
       tone = 'information';
       headline = `v${sop.version} in review · waiting for ${pending.map((p) => p.name).join(', ')}`;
     }
-    return (
+    bannerStrip = (
       <SectionMessage appearance={tone} title={`SOP Guardian · ${sop.sopId} · ${headline}`}>
         {notice && <Text as="strong">{`✓ ${notice}`}</Text>}
         <Text>{detail}</Text>
@@ -566,8 +544,65 @@ export default function SopPanel({ variant = "panel" }) {
 
   const dialogs = (
     <ModalTransition>
-      {modal === 'sign' && (
+      {modal === 'uncontrolled' && (
+        <Modal onClose={close} width="large">
+          <ModalHeader>
+            <ModalTitle>{`Uncontrolled change: ${sop.sopId}`}</ModalTitle>
+          </ModalHeader>
+          <ModalBody>
+            <Stack space="space.150">
+              <Text>{`This page was edited after v${sop.effectiveVersion} was approved. An inspector would treat this as an unapproved change to a controlled procedure.`}</Text>
+              <Redline diff={diff} title="What was changed" />
+              {!perms.isOwner && <Text size="small">{`Ask the document owner (${sop.owner.name}) to restore the approved version or start a revision.`}</Text>}
+              {error && (
+                <SectionMessage appearance="error">
+                  <Text>{error}</Text>
+                </SectionMessage>
+              )}
+            </Stack>
+          </ModalBody>
+          <ModalFooter>
+            <Button appearance="subtle" onClick={close}>
+              Close
+            </Button>
+            {perms.isOwner && (
+              <Button isDisabled={busy} onClick={() => open('revise')}>
+                {`Keep the change: start revision v${sop.version + 1}`}
+              </Button>
+            )}
+            {perms.isOwner && (
+              <Button
+                appearance="primary"
+                isDisabled={busy}
+                onClick={() => submitModal('restoreApproved', {}, `Restored the approved v${sop.effectiveVersion} text. The rollback is recorded in the audit trail.`)}
+              >
+                {busy ? 'Restoring…' : 'Restore approved version'}
+              </Button>
+            )}
+          </ModalFooter>
+        </Modal>
+      )}
+      {modal === 'overdue' && (
         <Modal onClose={close}>
+          <ModalHeader>
+            <ModalTitle>{`Periodic review overdue: ${sop.sopId}`}</ModalTitle>
+          </ModalHeader>
+          <ModalBody>
+            <Text>{`The review of v${sop.effectiveVersion} was due ${fmtDate(sop.nextReviewDate)}. Read the procedure: if it is still correct, complete the review; if it needs changes, start a revision.`}</Text>
+          </ModalBody>
+          <ModalFooter>
+            <Button appearance="subtle" onClick={close}>
+              Close
+            </Button>
+            <Button onClick={() => open('revise')}>{`Start revision v${sop.version + 1}`}</Button>
+            <Button appearance="primary" onClick={() => open('review')}>
+              Complete periodic review
+            </Button>
+          </ModalFooter>
+        </Modal>
+      )}
+      {modal === 'sign' && (
+        <Modal onClose={close} width="large">
           <ModalHeader>
             <ModalTitle>Electronic signature: {sop.sopId} v{sop.version}</ModalTitle>
           </ModalHeader>
@@ -845,28 +880,11 @@ export default function SopPanel({ variant = "panel" }) {
   );
 
   if (variant === 'banner') {
-    // Expanded banner = action centre: only what this person needs to do, right here.
     return (
-      <Stack space="space.150">
-        <Inline spread="space-between" alignBlock="center">
-          <Heading size="small">{`SOP Guardian · ${sop.sopId}`}</Heading>
-          <Button
-            appearance="subtle"
-            onClick={() => {
-              setModal(null);
-              setExpanded(false);
-            }}
-          >
-            Close
-          </Button>
-        </Inline>
-        {banners}
-        {alerts}
+      <Box>
+        {bannerStrip}
         {dialogs}
-        {!alerts.length && !modal && (
-          <Text>Nothing needs your action on this SOP. The full record (signatures, training, audit trail) is in the SOP Guardian panel on this page.</Text>
-        )}
-      </Stack>
+      </Box>
     );
   }
 
