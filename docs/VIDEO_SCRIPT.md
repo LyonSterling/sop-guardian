@@ -204,6 +204,7 @@ Press `Win + Shift + S`, drag a box, then click the notification and **Save**. T
 | 1 | `01-dashboard.png` | Dashboard, Overview | Score, KPI boxes, "Fix first", SOP register |
 | 2 | `02-needs-attention.png` | Dashboard, Needs attention tab | Ranked to-do list |
 | 3 | `03-sign-redline.png` | SOP-003 → Review and sign | Dialog with the redline (30 → 15, Added step) |
+| 3b | `03b-e-signature.png` | Same dialog, scrolled down | Typed name in the signature box + the "meaning of signature" text, just before clicking Approve |
 | 4 | `04-lifecycle.png` | SOP-003 after signing, panel | Lifecycle tracker + Approvals tab |
 | 5 | `05-uncontrolled.png` | SOP-006 after editing | Red strip + "Review the change" dialog with ~~2~~ 5 |
 | 6 | `06-training.png` | SOP-001 → Training tab | Trained / Only v2 / Not trained + Remind button |
@@ -213,6 +214,8 @@ Press `Win + Shift + S`, drag a box, then click the notification and **Save**. T
 | 10 | `10-autopilot.png` | Dashboard, Automation tab | Last run with the Jira task |
 | 11 | `11-jira-panel.png` | Dashboard → **Automation** tab → under **Last run** click the task key (starts with **ITO-**); *or* SOP-006 → panel **CAPA** tab → click the issue key. In Jira, click the **green shield** icon in the row of small buttons just under the issue title (hover shows "Controlled document (SOP Guardian)"); the panel appears under the description. | Issue title + the "Controlled document (SOP Guardian)" panel with SOP ID, status and page link |
 | 12 | `12-evidence-pack.png` | Generated evidence page | Summary and findings |
+
+**Uploading to Devpost:** upload all 13 in the order above. Use `01-dashboard.png` as the first image (Devpost uses it as the thumbnail). Each image must be under 5 MB, which a normal screenshot already is.
 
 ---
 
