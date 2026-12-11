@@ -206,7 +206,7 @@ function App() {
     );
   }
 
-  const { metrics: m, rows, activity, settings } = data;
+  const { metrics: m, rows, activity, settings, autopilotTasks = [] } = data;
   const todo = attentionItems(rows);
   const last = settings?.lastAutopilotRun;
 
@@ -463,6 +463,26 @@ function App() {
                 <Text size="small" color="color.text.subtle">
                   {settings?.defaultProjectKey ? `Current project: ${settings.defaultProjectKey}` : 'No project chosen yet: risks are listed but no Jira tasks are created.'}
                 </Text>
+                <Box xcss={card}>
+                  <Stack space="space.100">
+                    <Heading size="small">{`Compliance tasks in Jira (${autopilotTasks.length})`}</Heading>
+                    {autopilotTasks.length === 0 && <Text>No tasks yet. Choose a project above and click "Run check now".</Text>}
+                    {autopilotTasks.map((t) => (
+                      <Inline key={t.key} space="space.100" alignBlock="center" shouldWrap>
+                        <Lozenge appearance={t.type === 'uncontrolled' ? 'removed' : 'moved'}>{t.type === 'uncontrolled' ? 'Uncontrolled change' : 'Review overdue'}</Lozenge>
+                        {t.url ? (
+                          <Link href={t.url} openNewTab>
+                            {t.key}
+                          </Link>
+                        ) : (
+                          <Text>{t.key}</Text>
+                        )}
+                        <Text>{t.sopId}</Text>
+                        {t.status && <Lozenge appearance="inprogress">{t.status}</Lozenge>}
+                      </Inline>
+                    ))}
+                  </Stack>
+                </Box>
                 <Box xcss={card}>
                   <Stack space="space.100">
                     <Heading size="small">Last run</Heading>

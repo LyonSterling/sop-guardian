@@ -249,12 +249,25 @@ async function dashboardData(req) {
 }
 
 define('getDashboard', async (req) => {
-  const [{ items, metrics, activity }, settings] = await Promise.all([dashboardData(req), store.getSettings()]);
+  const [{ items, metrics, activity, base }, settings] = await Promise.all([dashboardData(req), store.getSettings()]);
+  // Every Jira task the autopilot has opened, so links never disappear after the run that created them.
+  const autopilotTasks = [];
+  for (const i of items) {
+    const auto = i.sop.automation || {};
+    if (auto.uncontrolledTask) autopilotTasks.push({ key: auto.uncontrolledTask.key, type: 'uncontrolled', sopId: i.sop.sopId });
+    if (auto.reviewTask) autopilotTasks.push({ key: auto.reviewTask.key, type: 'review', sopId: i.sop.sopId });
+  }
+  const taskStatus = await A.issueStatuses(autopilotTasks.map((t) => t.key)).catch(() => ({}));
+  for (const t of autopilotTasks) {
+    t.url = base ? `${base}/browse/${t.key}` : null;
+    t.status = taskStatus[t.key]?.status || null;
+  }
   return {
     metrics,
     activity,
     settings: { defaultProjectKey: settings.defaultProjectKey || null, lastAutopilotRun: settings.lastAutopilotRun || null },
     rows: items.map((i) => ({ ...i.summary, pageUrl: i.pageUrl, chainOk: L.verifyAudit(i.audit).ok })),
+    autopilotTasks,
   };
 });
 
