@@ -61,11 +61,11 @@ Choose the option about Rovo / agents (e.g. "Best Rovo Agent" or "Best use of Ro
 
 ## Please tell us about your experience building with Forge
 
-What worked well: UI Kit let us build native-looking banners, panels, modals, tabs and a dashboard quickly, and one app served Confluence, Jira and Rovo from the same data. Forge KVS transactions made it easy to write each SOP record and its audit entry atomically. Rovo actions were straightforward to define and turned the agent from a chatbot into something that does real work with user confirmation. The scheduled trigger made the daily compliance autopilot simple, and Runs on Atlassian is a strong selling point for regulated customers.
+What worked well: UI Kit let me build native-looking banners, panels, modals, tabs and a dashboard quickly, and one app served Confluence, Jira and Rovo from the same data. Forge KVS transactions made it easy to write each SOP record and its audit entry atomically. Rovo actions were straightforward to define and turned the agent from a chatbot into something that does real work with user confirmation. The scheduled trigger made the daily compliance autopilot simple, and Runs on Atlassian is a strong selling point for regulated customers.
 
-What we struggled with: Rovo is not available on free developer sites, so we needed a separate demo site to test the agent. A page banner has limited height, so forms inside it were cut off until we moved them into UI Kit modals. Keeping the banner, macro and byline in sync needed bridge events plus polling of the page version. Adding a new scope required a major version and re-approving the install. Confluence can return 409 conflicts on quick successive page updates, so we added retries. The Forge CLI also required a newer Node.js version than our system had.
+What I struggled with: Rovo is not available on free developer sites, so I needed a separate demo site to test the agent. A page banner has limited height, so forms inside it were cut off until I moved them into UI Kit modals. Keeping the banner, macro and byline in sync needed bridge events plus polling of the page version. Adding a new scope required a major version and re-approving the install. Confluence can return 409 conflicts on quick successive page updates, so I added retries. The Forge CLI also required a newer Node.js version than my system had.
 
-What we would improve: Rovo on developer sites, a built-in way to subscribe to Confluence page-updated events in UI Kit, clearer documentation on banner and modal sizing, and an easier way to read historical page bodies.
+What I would improve: Rovo on developer sites, a built-in way to subscribe to Confluence page-updated events in UI Kit, clearer documentation on banner and modal sizing, and an easier way to read historical page bodies.
 
 ## Which AI tools have you leveraged while working on this project?
 
