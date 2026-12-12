@@ -69,7 +69,7 @@ What I would improve: Rovo on developer sites, a built-in way to subscribe to Co
 
 ## Which AI tools have you leveraged while working on this project?
 
-Claude Code (Anthropic Claude) as an AI coding assistant: it wrote the Forge code, unit tests and documentation under my direction. I defined the product and requirements, tested every feature on live Confluence, Jira and Rovo sites, reported issues for fixing, and recorded the demo. Inside the product, the Rovo agent uses Atlassian's built-in AI.
+I built SOP Guardian with Claude Code (Anthropic) as my AI pair-programmer: it generated the Forge code, unit tests and documentation from my direction. I chose the problem and defined the product (who it is for, the features and the workflow), made the design decisions, and tested every feature hands-on on live Confluence, Jira and Rovo sites. Many of the app's key UX improvements came from that testing: the action banner (users did not notice the byline buttons), moving signing into a dialog (the form was cut off), live refresh without reloading, and a recognisable Jira panel icon. I also recorded and edited the demo. Inside the product, the Rovo agent uses Atlassian's built-in AI.
 
 ## How much did this hackathon help you develop new skills or knowledge?
 Your choice (honest answer).
