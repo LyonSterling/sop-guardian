@@ -6,6 +6,8 @@ SOP Guardian turns ordinary Confluence pages into controlled standard operating 
 
 Built on Atlassian Forge for **Codegeist 2026** (category: *Apps for Specialized Industries*; bonus: *Best Rovo Agent*).
 
+**▶ Demo video (3 min):** https://youtu.be/4goyct4LZT4
+
 ---
 
 ## Who it is for
